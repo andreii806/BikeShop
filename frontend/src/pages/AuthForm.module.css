@@ -1,0 +1,73 @@
+/* Stilurile comune paginilor de autentificare și de cont nou */
+.wrap {
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+/* Bicicleta din siglă, estompată, deasupra titlului */
+.illustration {
+    display: block;
+    width: 120px;
+    height: 74px;
+    margin: 0 auto 1rem;
+    background-color: var(--steel);
+    opacity: 0.4;
+    -webkit-mask: url("../assets/logo-bike.png") center / contain no-repeat;
+    mask: url("../assets/logo-bike.png") center / contain no-repeat;
+}
+
+.wrap h2 {
+    text-align: center;
+}
+
+.form {
+    display: grid;
+    gap: 1rem;
+}
+
+.form label {
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.form input {
+    width: 100%;
+    font: inherit;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--aluminium-dark);
+    border-radius: 6px;
+    padding: 0.65rem 0.8rem;
+    transition: border-color 0.15s ease;
+}
+
+.form input:hover {
+    border-color: var(--steel);
+}
+
+.form input:focus-visible {
+    outline: 3px solid var(--suspensie);
+    outline-offset: 2px;
+    border-color: var(--ink);
+}
+
+.form :global(.error) {
+    font-size: 0.9rem;
+}
+
+.alt {
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+    color: var(--steel);
+    text-align: center;
+}
+
+.demo {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--steel);
+    text-align: center;
+}

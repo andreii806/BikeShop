@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import pieseRouter from "./routes/piese.js";
 import categoriiRouter from "./routes/categorii.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -17,8 +19,11 @@ app.get("/health", (req, res) => {
     res.json({ status: "ok" });
 });
 
-// Resursa din tw.json: /piese
-app.use("/piese", pieseRouter);
+// Înregistrare, autentificare, utilizatorul curent
+app.use("/auth", authRouter);
+
+// Resursa din tw.json: /piese. Tot ce e sub /piese cere un token valid
+app.use("/piese", requireAuth, pieseRouter);
 app.use("/categorii", categoriiRouter);
 
 // Rută necunoscută

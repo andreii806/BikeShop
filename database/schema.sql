@@ -1,4 +1,4 @@
--- Schema BikeShop, Etapa 10
+-- Schema BikeShop, Etapele 10–11
 -- Rulează automat la prima pornire a containerului de MariaDB
 -- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml)
 
@@ -14,7 +14,7 @@ DROP TABLE IF EXISTS piese;
 DROP TABLE IF EXISTS categorii;
 DROP TABLE IF EXISTS users;
 
--- Utilizatorii; autentificarea vine în Etapa 11
+-- Utilizatorii; parola se salvează doar ca hash bcrypt (Etapa 11)
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nume VARCHAR(100) NOT NULL,
@@ -52,11 +52,15 @@ CREATE TABLE piese (
 INSERT INTO categorii (nume) VALUES
   ('Downhill'), ('Enduro'), ('BMX'), ('Road'), ('Electric');
 
--- Etapa 10: utilizator demo; autentificarea vine în Etapa 11 (parola nu este folosită încă)
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Utilizator Demo', 'demo@bikeshop.local', 'not-set-until-s11');
+-- Utilizatori demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10)
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Ana Demo', 'ana@bikeshop.local',
+   '$2b$10$.v/YTWYOhQR7KxF5AFI3BeIdP6RsVRcJxpLeTCkJ3uuW619xxL3BO'),
+  (2, 'Bogdan Demo', 'bogdan@bikeshop.local',
+   '$2b$10$.v/YTWYOhQR7KxF5AFI3BeIdP6RsVRcJxpLeTCkJ3uuW619xxL3BO');
 
--- Primele trei sunt piesele de test din README, aceleași în toate etapele.
+-- Piese diferite pentru fiecare utilizator, ca separarea datelor să se vadă.
+-- Piesele Anei: primele trei sunt piesele de test din README, aceleași în toate etapele.
 -- Id-ul categoriei: 1 Downhill, 2 Enduro, 3 BMX, 4 Road, 5 Electric
 INSERT INTO piese (user_id, categorie_id, titlu, gata, eticheta, marca, pret) VALUES
   (1, 2, 'Pinioane Shimano 11-42t', FALSE, 'transmisie', 'Shimano', 289),
@@ -64,4 +68,6 @@ INSERT INTO piese (user_id, categorie_id, titlu, gata, eticheta, marca, pret) VA
   (1, 2, 'Furcă aer 100mm', FALSE, 'suspensie', 'RockShox', 1899),
   (1, 3, 'Lanț BMX 1/2 x 1/8', FALSE, 'transmisie', 'KMC', 79),
   (1, 1, 'Disc frână 203mm downhill', TRUE, 'franare', 'Shimano', 249),
-  (1, NULL, 'Cablu schimbător universal', FALSE, 'transmisie', '', 35);
+  (1, NULL, 'Cablu schimbător universal', FALSE, 'transmisie', '', 35),
+  (2, 1, 'Amortizor spate coil 250mm', FALSE, 'suspensie', 'RockShox', 1450),
+  (2, 1, 'Etrier frână 4 pistoane', TRUE, 'franare', 'SRAM', 549);

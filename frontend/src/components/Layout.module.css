@@ -41,6 +41,8 @@
 
 .nav {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.35rem;
 }
 
@@ -120,6 +122,29 @@
     font-size: 0.875rem;
     color: var(--steel);
     border-top: 1px solid var(--aluminium-dark);
+}
+
+/* Etapa 11: numele utilizatorului și butonul de ieșire */
+.user {
+    padding: 0 0.5rem 0 0.75rem;
+    font-weight: 650;
+    color: var(--hivis);
+}
+
+.logout {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--header-text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout:hover {
+    background: rgba(255, 255, 255, 0.15);
 }
 
 @media (max-width: 700px) {

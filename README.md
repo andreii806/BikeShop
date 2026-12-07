@@ -13,7 +13,7 @@ Built for gravity and BMX riders who want to see at a glance which parts are in 
 | brand | `marca` | text | optional, max 50 chars, e.g. Shimano, SRAM, RockShox |
 | price | `pret` | number (`DECIMAL(10,2)`) | required, in lei, greater than 0 and at most 100.000 |
 | category | `categorie_id` | relation (table `categorii`) | Downhill, Enduro, BMX (main focus), Road, Electric – the kind of bike the part fits; optional |
-| user | `user_id` | relation (table `users`) | the owner of the item; a demo user until week 11 |
+| user | `user_id` | relation (table `users`) | the owner of the item, always taken from the login token |
 
 Sample data used across all stages:
 1. Pinioane Shimano 11-42t, in stock (active), Transmisie, Enduro, Shimano, 289 lei
@@ -26,13 +26,15 @@ The project needs Node.js 20+ and Docker Desktop (for the MariaDB database). It 
 
 ```
 cp .env.example .env                        # once, in the repository root (DB passwords)
-cp backend/.env.example backend/.env        # once; same DB_* values as the root .env
+cp backend/.env.example backend/.env        # once; same DB_* values as the root .env, and a new JWT_SECRET
 docker compose up -d                        # the database, on port 3306
 cd backend && npm install && npm run dev    # terminal 1, API on http://localhost:3001
 cd frontend && npm install && npm run dev   # terminal 2, app on http://localhost:5173
 ```
 
 `docker compose down` stops the database and keeps the data; `docker compose down -v` deletes it, and the next `up -d` runs `schema.sql` again (back to the sample data). The `.env` files are not on GitHub.
+
+Demo accounts (password `parola123` for both): `ana@bikeshop.local` and `bogdan@bikeshop.local`.
 
 The stage 1–2 static mockup is kept in `mockup/`: open `mockup/index.html` in a browser (no build step, no server).
 
@@ -41,7 +43,7 @@ The stage 1–2 static mockup is kept in `mockup/`: open `mockup/index.html` in 
 | Tool | Used for |
 | :--- | :--- |
 | Gemini | Stages 1–6: CSS Grid/Flexbox layout, immutable array functions, Vite setup, components and props, state and events, `useEffect` with json-server |
-| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Stage 8: routing, detail page, CSS Modules. Stage 9: the Express backend. Stage 10: MariaDB in Docker, the schema, parameterized queries and editing. Cowork sessions cannot be shared, so the AI logs have no Claude link |
+| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Stage 8: routing, detail page, CSS Modules. Stage 9: the Express backend. Stage 10: MariaDB in Docker, the schema, parameterized queries and editing. Stage 11: accounts, bcrypt, JWT, protected routes and the login and register pages. Cowork sessions cannot be shared, so the AI logs have no Claude link |
 
 Details per stage: see the [ai-log/](ai-log/) folder.
 
@@ -56,7 +58,8 @@ Details per stage: see the [ai-log/](ai-log/) folder.
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 ## Stage 1: static mockup
 Plain HTML and CSS (now in `mockup/`): header with a counter, an add form (text + select), three cards with the sample data, two columns on desktop and one under 700px, visible focus and a dark theme built from CSS variables.
@@ -259,6 +262,19 @@ docker compose exec db mariadb -u bikeshop -p bikeshop -t -e "SELECT p.id, p.tit
 | S10-R7 | compose up starts the DB, down -v resets it | [docker-compose.yml#L1-L30](https://github.com/andreii806/BikeShop/blob/92c786e4b997b395488c92ca0759ac25b988b2d8/docker-compose.yml#L1-L30) | run both |
 | S10-R8 | README Stage 10 section + AI log | [README.md#L237-L249](https://github.com/andreii806/BikeShop/blob/92c786e4b997b395488c92ca0759ac25b988b2d8/README.md?plain=1#L237-L249), [README.md#L23-L35](https://github.com/andreii806/BikeShop/blob/92c786e4b997b395488c92ca0759ac25b988b2d8/README.md?plain=1#L23-L35), [etapa-10.md](https://github.com/andreii806/BikeShop/blob/92c786e4b997b395488c92ca0759ac25b988b2d8/ai-log/etapa-10.md?plain=1#L1-L29) | read |
 | S10-R9 | commit "Stage 10" pushed | [92c786e](https://github.com/andreii806/BikeShop/commit/92c786e4b997b395488c92ca0759ac25b988b2d8) | commit history |
+
+## Stage 11: authentication
+Register and login with hashed passwords (bcrypt) and JWT. Every part belongs to a user, and the user id always comes from the token (`req.user.id`), never from the request body, the URL or the query. Demo accounts: `ana@bikeshop.local` (the sample parts) and `bogdan@bikeshop.local` (two other parts), password `parola123`.
+
+- `POST /auth/register` (`nume`, `email`, `parola`) – 201 with a token; the password is saved only as a `$2b$` hash; an email already used gives 409
+- `POST /auth/login` (`email`, `parola`) – 200 with a token, or 401 with the same message ("Email sau parolă greșită") for a wrong password and for an unknown email
+- `GET /auth/me` – the current user, used to keep the session after a page reload
+- everything under `/piese` needs `Authorization: Bearer <token>` (401 without it); another user's part answers 404, not 403, for read, update and delete
+- the server refuses to start without a `JWT_SECRET` of at least 32 characters
+
+In the app, `AuthContext` keeps the current user, `ProtectedRoute` sends visitors to `/login` and back to the page they asked for, the header shows the user's name and an Ieșire (logout) button, and an expired token logs the user out instead of showing errors. The token is kept in `localStorage` for simplicity; real apps prefer httpOnly cookies, because any script running in the page can read `localStorage`.
+
+After pulling this stage, recreate the database so the demo accounts exist: `docker compose down -v`, then `docker compose up -d`.
 
 ## Extras (beyond the stage guides)
 - Each part also has a brand (`marca`) and a price in lei (`pret`), shown on the card.
