@@ -11,9 +11,9 @@ Built for gravity and BMX riders who want to see at a glance which parts are in 
 | unavailable flag | `gata` | boolean | toggled from the list; `true` = out of stock, default `false` |
 | part type (fixed tag) | `eticheta` | fixed values | `transmisie`, `franare`, `suspensie` (shown as Transmisie, Frânare, Suspensie) |
 | brand | `marca` | text | optional, max 50 chars, e.g. Shimano, SRAM, RockShox |
-| price | `pret` | number | required, in lei, greater than 0 and at most 100.000 |
-| category | `categorie` | relation | Downhill, Enduro, BMX (main focus), Road, Electric – the kind of bike the part fits (from week 10) |
-| user | `owner` | relation | the owner of the item (from week 11) |
+| price | `pret` | number (`DECIMAL(10,2)`) | required, in lei, greater than 0 and at most 100.000 |
+| category | `categorie_id` | relation (table `categorii`) | Downhill, Enduro, BMX (main focus), Road, Electric – the kind of bike the part fits; optional |
+| user | `user_id` | relation (table `users`) | the owner of the item; a demo user until week 11 |
 
 Sample data used across all stages:
 1. Pinioane Shimano 11-42t, in stock (active), Transmisie, Enduro, Shimano, 289 lei
@@ -22,14 +22,17 @@ Sample data used across all stages:
 
 ## How to run
 
-The project has two parts and needs Node.js 20+: the API in `backend/` (Express) and the React app in `frontend/`.
+The project needs Node.js 20+ and Docker Desktop (for the MariaDB database). It has three parts: the database (`docker-compose.yml`, `database/schema.sql`), the API in `backend/` (Express) and the React app in `frontend/`.
 
 ```
+cp .env.example .env                        # once, in the repository root (DB passwords)
+cp backend/.env.example backend/.env        # once; same DB_* values as the root .env
+docker compose up -d                        # the database, on port 3306
 cd backend && npm install && npm run dev    # terminal 1, API on http://localhost:3001
 cd frontend && npm install && npm run dev   # terminal 2, app on http://localhost:5173
 ```
 
-`backend/.env.example` lists the settings (`PORT`, `CORS_ORIGIN`); the defaults work without a `.env` file.
+`docker compose down` stops the database and keeps the data; `docker compose down -v` deletes it, and the next `up -d` runs `schema.sql` again (back to the sample data). The `.env` files are not on GitHub.
 
 The stage 1–2 static mockup is kept in `mockup/`: open `mockup/index.html` in a browser (no build step, no server).
 
@@ -38,7 +41,7 @@ The stage 1–2 static mockup is kept in `mockup/`: open `mockup/index.html` in 
 | Tool | Used for |
 | :--- | :--- |
 | Gemini | Stages 1–6: CSS Grid/Flexbox layout, immutable array functions, Vite setup, components and props, state and events, `useEffect` with json-server |
-| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Cowork sessions cannot be shared, so the AI logs have no Claude link |
+| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Stage 8: routing, detail page, CSS Modules. Stage 9: the Express backend. Stage 10: MariaDB in Docker, the schema, parameterized queries and editing. Cowork sessions cannot be shared, so the AI logs have no Claude link |
 
 Details per stage: see the [ai-log/](ai-log/) folder.
 
@@ -52,7 +55,8 @@ Details per stage: see the [ai-log/](ai-log/) folder.
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ## Stage 1: static mockup
 Plain HTML and CSS (now in `mockup/`): header with a counter, an add form (text + select), three cards with the sample data, two columns on desktop and one under 700px, visible focus and a dark theme built from CSS variables.
@@ -229,6 +233,19 @@ curl -s -w ' -> %{http_code}\n' -X DELETE http://localhost:3001/piese/6
 | S9-R5 | no CORS errors in the browser console | [app.js#L9](https://github.com/andreii806/BikeShop/blob/e6dac68aec39e15c936873727cbb1dae7b9722e7/backend/src/app.js#L9) | open console |
 | S9-R6 | README Stage 9 section + AI log | [README.md#L194-L221](https://github.com/andreii806/BikeShop/blob/e6dac68aec39e15c936873727cbb1dae7b9722e7/README.md?plain=1#L194-L221), [README.md#L23-L33](https://github.com/andreii806/BikeShop/blob/e6dac68aec39e15c936873727cbb1dae7b9722e7/README.md?plain=1#L23-L33), [etapa-09.md](https://github.com/andreii806/BikeShop/blob/e6dac68aec39e15c936873727cbb1dae7b9722e7/ai-log/etapa-09.md?plain=1#L1-L29) | read |
 | S9-R7 | commit "Stage 9" pushed | [e6dac68](https://github.com/andreii806/BikeShop/commit/e6dac68aec39e15c936873727cbb1dae7b9722e7) | commit history |
+
+## Stage 10: MariaDB and full CRUD
+MariaDB runs in Docker. Data lives in three tables (`users`, `categorii`, `piese`), with primary and foreign keys (`ON DELETE CASCADE` for the user, `ON DELETE SET NULL` for the category), an `ENUM` for the part type, a `BOOLEAN` for the stock flag and a `CHECK` on the price. The backend connects through a connection pool, as a dedicated user (not root), with the passwords in `.env`, and checks the connection before it starts.
+
+Every query is parameterized (`?`), so values sent by the client never become part of the SQL text; a `LEFT JOIN` brings the category name with every part. An unknown `categorie_id` returns 400 ("Categoria nu există"), not 500. New route: `GET /categorii`.
+
+In the app, the form is reused for adding and editing and has a category select; the card shows the category; the detail page can edit (including the stock flag) and delete a part. CRUD is complete and survives server and container restarts.
+
+```
+cp .env.example .env
+docker compose up -d
+docker compose exec db mariadb -u bikeshop -p bikeshop -t -e "SELECT p.id, p.titlu, p.gata, c.nume AS categorie FROM piese p LEFT JOIN categorii c ON c.id = p.categorie_id"
+```
 
 ## Extras (beyond the stage guides)
 - Each part also has a brand (`marca`) and a price in lei (`pret`), shown on the card.

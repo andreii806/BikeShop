@@ -47,3 +47,18 @@
 .form :global(.error) {
     font-size: 0.9rem;
 }
+
+/* Etapa 10: rândul cu bifa „Indisponibilă”, pe o singură linie */
+.form .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.checkbox input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--suspensie);
+    cursor: pointer;
+}

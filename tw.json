@@ -2,5 +2,6 @@
   "resource": "piese",
   "title": "titlu",
   "done": "gata",
-  "sample": { "eticheta": "franare", "marca": "Shimano", "pret": 199 }
+  "sample": { "eticheta": "franare", "marca": "Shimano", "pret": 199, "categorie_id": 1 },
+  "categories": "categorii"
 }

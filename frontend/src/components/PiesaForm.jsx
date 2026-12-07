@@ -6,12 +6,33 @@ const TITLU_MAX = 100;
 const MARCA_MAX = 50;
 const PRET_MAX = 100000;
 
-// Formular controlat: state-ul React este sursa de adevăr pentru câmpuri
-export default function PiesaForm({ onAdd }) {
-    const [titlu, setTitlu] = useState("");
-    const [eticheta, setEticheta] = useState("transmisie");
-    const [marca, setMarca] = useState("");
-    const [pret, setPret] = useState("");
+const GOL = {
+    titlu: "",
+    eticheta: "transmisie",
+    marca: "",
+    pret: "",
+    categorie_id: null,
+    gata: false,
+};
+
+// Formular controlat, folosit și la adăugare (pagina cu lista),
+// și la editare (pagina de detaliu). Nu știe dacă adaugă sau modifică:
+// validează, apoi trimite datele funcției onSubmit primite prin props.
+export default function PiesaForm({
+    categorii = [],
+    initial = GOL,
+    onSubmit,
+    submitLabel = "Adaugă piesa",
+    resetDupaSalvare = true,
+    arataStatus = false,
+}) {
+    const [titlu, setTitlu] = useState(initial.titlu);
+    const [eticheta, setEticheta] = useState(initial.eticheta);
+    const [marca, setMarca] = useState(initial.marca ?? "");
+    // câmpul de preț lucrează cu text; la trimitere se transformă în număr
+    const [pret, setPret] = useState(initial.pret === "" ? "" : String(initial.pret));
+    const [categorieId, setCategorieId] = useState(initial.categorie_id ?? null);
+    const [gata, setGata] = useState(initial.gata);
     const [eroare, setEroare] = useState("");
     const [campGresit, setCampGresit] = useState("");
     const [trimite, setTrimite] = useState(false);
@@ -48,18 +69,23 @@ export default function PiesaForm({ onAdd }) {
         setCampGresit("");
         setTrimite(true);
         try {
-            await onAdd({
+            await onSubmit({
                 titlu: titlu.trim(),
-                gata: false,
                 eticheta,
                 marca: marca.trim(),
                 pret: Number(pret),
+                categorie_id: categorieId,
+                gata,
             });
-            // Câmpurile se golesc doar dacă salvarea a reușit
-            setTitlu("");
-            setEticheta("transmisie");
-            setMarca("");
-            setPret("");
+            // Câmpurile se golesc doar dacă salvarea a reușit (și doar la adăugare)
+            if (resetDupaSalvare) {
+                setTitlu(GOL.titlu);
+                setEticheta(GOL.eticheta);
+                setMarca(GOL.marca);
+                setPret(GOL.pret);
+                setCategorieId(GOL.categorie_id);
+                setGata(GOL.gata);
+            }
         } catch (err) {
             setEroare(`Nu am putut salva piesa: ${err.message}`);
         } finally {
@@ -96,6 +122,24 @@ export default function PiesaForm({ onAdd }) {
                 </select>
             </label>
             <label>
+                Categorie
+                {/* valorile din select sunt text; se convertesc înapoi în număr sau null */}
+                <select
+                    value={categorieId ?? ""}
+                    onChange={(e) =>
+                        setCategorieId(e.target.value === "" ? null : Number(e.target.value))
+                    }
+                    data-testid="form-categorie_id"
+                >
+                    <option value="">Fără categorie</option>
+                    {categorii.map((c) => (
+                        <option key={c.id} value={c.id}>
+                            {c.nume}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label>
                 Marcă (opțional)
                 <input
                     type="text"
@@ -121,13 +165,24 @@ export default function PiesaForm({ onAdd }) {
                     data-testid="form-pret"
                 />
             </label>
+            {arataStatus && (
+                <label className={styles.checkbox}>
+                    <input
+                        type="checkbox"
+                        checked={gata}
+                        onChange={(e) => setGata(e.target.checked)}
+                        data-testid="form-gata"
+                    />
+                    Indisponibilă (nu mai e în stoc)
+                </label>
+            )}
             {eroare && (
                 <p className="error" data-testid="form-error">
                     {eroare}
                 </p>
             )}
             <button type="submit" className="btn" disabled={trimite} data-testid="form-submit">
-                {trimite ? "Se salvează..." : "Adaugă piesa"}
+                {trimite ? "Se salvează..." : submitLabel}
             </button>
         </form>
     );

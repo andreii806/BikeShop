@@ -33,6 +33,9 @@ export default function PiesaCard({ piesa, onToggle, onDelete }) {
                         <span className={`badge badge-${piesa.eticheta}`}>
                             {ETICHETE_CATEGORIE[piesa.eticheta] || piesa.eticheta}
                         </span>
+                        {piesa.categorie_nume && (
+                            <span className={styles.categorie}>{piesa.categorie_nume}</span>
+                        )}
                         {piesa.marca && <span className={styles.marca}>{piesa.marca}</span>}
                         {piesa.pret > 0 && <span className={styles.pret}>{formatPret(piesa.pret)}</span>}
                     </div>

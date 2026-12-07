@@ -87,6 +87,17 @@
     gap: 0.5rem 0.75rem;
 }
 
+/* Etapa 10: categoria (tipul de bicicletă), adusă prin JOIN */
+.categorie {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 650;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--aluminium-dark);
+    border-radius: 999px;
+    color: var(--steel);
+}
+
 .marca {
     font-size: 0.85rem;
     color: var(--steel);

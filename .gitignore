@@ -1,0 +1,4 @@
+# Dependențe, build-uri și setări locale (parole) nu ajung pe GitHub
+node_modules
+dist
+.env

@@ -1,5 +1,6 @@
 // Validare pe server: datele de la client nu sunt niciodată de încredere.
-// Valorile fixe trebuie să fie identice cu cele din frontend/src/constants.js.
+// Valorile fixe trebuie să fie identice cu cele din frontend/src/constants.js
+// și din ENUM-ul coloanei eticheta, din database/schema.sql.
 export const TIPURI = ["transmisie", "franare", "suspensie"];
 
 const TITLU_MAX = 100;
@@ -67,6 +68,16 @@ export function valideazaPiesa(body, { partial = false } = {}) {
         }
     } else if (!partial) {
         date.gata = false;
+    }
+
+    // categorie_id: id-ul unei categorii sau null (fără categorie)
+    if (!partial || body.categorie_id !== undefined) {
+        const c = body.categorie_id ?? null;
+        if (c !== null && (!Number.isInteger(c) || c <= 0)) {
+            erori.push("categorie_id trebuie să fie un id valid sau null");
+        } else {
+            date.categorie_id = c;
+        }
     }
 
     return { erori, date };

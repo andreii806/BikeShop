@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import pieseRouter from "./routes/piese.js";
+import categoriiRouter from "./routes/categorii.js";
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.get("/health", (req, res) => {
 
 // Resursa din tw.json: /piese
 app.use("/piese", pieseRouter);
+app.use("/categorii", categoriiRouter);
 
 // Rută necunoscută
 app.use((req, res) => {
@@ -30,6 +32,10 @@ app.use((err, req, res, next) => {
     // Corp trimis cu Content-Type JSON, dar care nu este JSON valid
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({ error: "Corpul cererii nu este JSON valid" });
+    }
+    // Cheie străină invalidă, de exemplu categorie_id inexistent
+    if (err.code === "ER_NO_REFERENCED_ROW_2") {
+        return res.status(400).json({ error: "Categoria nu există" });
     }
     console.error(err);
     const status = err.status || 500;
