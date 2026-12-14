@@ -22,17 +22,22 @@ Sample data used across all stages:
 
 ## How to run
 
-The project needs Node.js 20+ and Docker Desktop (for the MariaDB database). It has three parts: the database (`docker-compose.yml`, `database/schema.sql`), the API in `backend/` (Express) and the React app in `frontend/`.
+The whole app runs in Docker; only Docker Desktop is needed (no Node, no other setup):
 
 ```
-cp .env.example .env                        # once, in the repository root (DB passwords)
-cp backend/.env.example backend/.env        # once; same DB_* values as the root .env, and a new JWT_SECRET
-docker compose up -d                        # the database, on port 3306
+cp .env.example .env       # once, in the repository root (on Windows: copy .env.example .env)
+docker compose up --build  # database + API + app
+```
+
+App: http://localhost:8080 · API: http://localhost:3001. `docker compose down` stops everything and keeps the data; `docker compose down -v` also deletes the database, and the next `up` runs `schema.sql` again (back to the sample data). The `.env` files are not on GitHub; the values in `.env.example` are only test values, so set new passwords and a generated `JWT_SECRET` in `.env`.
+
+For development with instant reload, run the API and the app with Node.js 20+ instead (`cp backend/.env.example backend/.env` first). The database container no longer publishes port 3306, so uncomment the `ports` section of the `db` service in `docker-compose.yml`, then:
+
+```
+docker compose up -d db                     # only the database
 cd backend && npm install && npm run dev    # terminal 1, API on http://localhost:3001
 cd frontend && npm install && npm run dev   # terminal 2, app on http://localhost:5173
 ```
-
-`docker compose down` stops the database and keeps the data; `docker compose down -v` deletes it, and the next `up -d` runs `schema.sql` again (back to the sample data). The `.env` files are not on GitHub.
 
 Demo accounts (password `parola123` for both): `ana@bikeshop.local` and `bogdan@bikeshop.local`.
 
@@ -43,7 +48,7 @@ The stage 1–2 static mockup is kept in `mockup/`: open `mockup/index.html` in 
 | Tool | Used for |
 | :--- | :--- |
 | Gemini | Stages 1–6: CSS Grid/Flexbox layout, immutable array functions, Vite setup, components and props, state and events, `useEffect` with json-server |
-| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Stage 8: routing, detail page, CSS Modules. Stage 9: the Express backend. Stage 10: MariaDB in Docker, the schema, parameterized queries and editing. Stage 11: accounts, bcrypt, JWT, protected routes and the login and register pages. Cowork sessions cannot be shared, so the AI logs have no Claude link |
+| Claude (Cowork) | Stage 6: reviewing the project against the stage guides, fixing the CSS (single-column layout, dark theme variables, hover/focus), the README and the AI logs, extras. Stage 7: the form, validation and saving every change on the server. Stage 8: routing, detail page, CSS Modules. Stage 9: the Express backend. Stage 10: MariaDB in Docker, the schema, parameterized queries and editing. Stage 11: accounts, bcrypt, JWT, protected routes and the login and register pages. Stage 12: the Dockerfiles, nginx and the full Docker Compose stack. Cowork sessions cannot be shared, so the AI logs have no Claude link |
 
 Details per stage: see the [ai-log/](ai-log/) folder.
 
@@ -59,7 +64,8 @@ Details per stage: see the [ai-log/](ai-log/) folder.
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
 - [x] Stage 11: authentication with JWT
-- [ ] Stage 12: Docker Compose
+- [x] Stage 12: Docker Compose
+- [ ] Stage 13: final presentation
 
 ## Stage 1: static mockup
 Plain HTML and CSS (now in `mockup/`): header with a counter, an add form (text + select), three cards with the sample data, two columns on desktop and one under 700px, visible focus and a dark theme built from CSS variables.
@@ -288,6 +294,25 @@ After pulling this stage, recreate the database so the demo accounts exist: `doc
 | S11-R7 | refresh keeps the session, logout closes it | [AuthContext.jsx#L8-L45](https://github.com/andreii806/BikeShop/blob/c637c7c781a451990f80e5e43ea8cc169644bb9f/frontend/src/auth/AuthContext.jsx#L8-L45), [ProtectedRoute.jsx#L1-L14](https://github.com/andreii806/BikeShop/blob/c637c7c781a451990f80e5e43ea8cc169644bb9f/frontend/src/auth/ProtectedRoute.jsx#L1-L14), [Layout.jsx#L18-L22](https://github.com/andreii806/BikeShop/blob/c637c7c781a451990f80e5e43ea8cc169644bb9f/frontend/src/components/Layout.jsx#L18-L22) | log in, refresh, then Ieșire |
 | S11-R8 | README Stage 11 section + AI log | [README.md#L266-L278](https://github.com/andreii806/BikeShop/blob/c637c7c781a451990f80e5e43ea8cc169644bb9f/README.md?plain=1#L266-L278), [etapa-11.md](https://github.com/andreii806/BikeShop/blob/c637c7c781a451990f80e5e43ea8cc169644bb9f/ai-log/etapa-11.md?plain=1#L1-L29) | read |
 | S11-R9 | commit "Stage 11" pushed | [c637c7c](https://github.com/andreii806/BikeShop/commit/c637c7c781a451990f80e5e43ea8cc169644bb9f) | commit history |
+
+## Stage 12: Docker Compose
+The whole app runs with one command: nginx serves the built frontend, Node runs the API, MariaDB keeps the data.
+
+```
+cp .env.example .env
+docker compose up --build
+```
+
+App: http://localhost:8080 · API: http://localhost:3001
+
+- `backend/Dockerfile` – `node:22-alpine`, `npm ci --omit=dev`, runs as the `node` user (not root); `.env` is not copied into the image, the values come from compose
+- `frontend/Dockerfile` – two steps: Node builds the files with `npm run build`, then only `dist/` is copied into an `nginx:1.27-alpine` image (no Node in the final image)
+- `frontend/nginx.conf` – `try_files $uri $uri/ /index.html`, so a refresh on `/piese/1` gets the app, not an nginx 404; the hashed files in `/assets/` are cached for a year
+- `docker-compose.yml` – three services: `db` (port 3306 no longer published, used only inside the compose network), `backend` (`DB_HOST: db`, `CORS_ORIGIN` on port 8080, starts only after the database is healthy) and `frontend` (`VITE_API_URL` is a build argument and points to `http://localhost:3001`, the address the browser sees, not `http://backend:3001`)
+- `${JWT_SECRET:?...}` and the DB passwords are required: with an old `.env` compose refuses to start and says what is missing
+- `backend/src/server.js` retries the database connection (10 tries, 3 s apart) instead of stopping at the first error
+
+Before the first run: stop the `npm run dev` servers (ports 3001 and 8080 must be free), run `docker compose down -v` once to remove the stage 10–11 database container, and copy `.env.example` to `.env` again (it has new keys).
 
 ## Extras (beyond the stage guides)
 - Each part also has a brand (`marca`) and a price in lei (`pret`), shown on the card.
