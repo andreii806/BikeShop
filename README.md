@@ -314,6 +314,18 @@ App: http://localhost:8080 · API: http://localhost:3001
 
 Before the first run: stop the `npm run dev` servers (ports 3001 and 8080 must be free), run `docker compose down -v` once to remove the stage 10–11 database container, and copy `.env.example` to `.env` again (it has new keys).
 
+### Verification Table - Stage 12
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S12-R1 | on a clean clone, compose up --build starts all three services | [docker-compose.yml#L5-L62](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/docker-compose.yml#L5-L62), [backend/Dockerfile](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/backend/Dockerfile#L1-L14), [frontend/Dockerfile](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/frontend/Dockerfile#L1-L16), [server.js#L13-L29](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/backend/src/server.js#L13-L29) | clone, `cp .env.example .env`, `docker compose up --build` |
+| S12-R2 | app opens on 8080 and login works (CORS_ORIGIN, VITE_API_URL) | [docker-compose.yml#L37-L38](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/docker-compose.yml#L37-L38), [docker-compose.yml#L54-L60](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/docker-compose.yml#L54-L60) | open http://localhost:8080, log in as `ana@bikeshop.local` |
+| S12-R3 | refresh on a detail page is not a 404 (try_files) | [nginx.conf#L7-L10](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/frontend/nginx.conf#L7-L10) | refresh /piese/1 |
+| S12-R4 | data survives compose down + up (db_data) | [docker-compose.yml#L21](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/docker-compose.yml#L21), [docker-compose.yml#L64-L65](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/docker-compose.yml#L64-L65) | add a part, `docker compose down`, `up -d`, check |
+| S12-R5 | .env.example in the repo, .env not | [.env.example](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/.env.example#L1-L15), [.gitignore#L4](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/.gitignore#L4) | repo file list |
+| S12-R6 | package-lock.json committed for both projects | [backend/package-lock.json](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/backend/package-lock.json), [frontend/package-lock.json](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/frontend/package-lock.json) | repo file list |
+| S12-R7 | README Stage 12 section + AI log | [README.md#L298-L315](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/README.md?plain=1#L298-L315), [etapa-12.md](https://github.com/andreii806/BikeShop/blob/6e24480b70a1be0803f994e4714913176162f31a/ai-log/etapa-12.md?plain=1#L1-L29) | read |
+| S12-R8 | commit "Stage 12" pushed | [6e24480](https://github.com/andreii806/BikeShop/commit/6e24480b70a1be0803f994e4714913176162f31a) | commit history |
+
 ## Extras (beyond the stage guides)
 - Each part also has a brand (`marca`) and a price in lei (`pret`), shown on the card.
 - Logo next to the title: a full-suspension bike line drawing, turned into a yellow PNG with a transparent background (`frontend/src/assets/logo-bike.png`). The favicon stays a simple SVG bike (`frontend/public/favicon.svg`), because the detailed drawing is not readable at 16–32 px.
